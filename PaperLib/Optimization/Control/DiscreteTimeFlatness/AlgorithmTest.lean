@@ -1,11 +1,11 @@
 module
 
-public import PaperLib.Meta.Megatheorem
 public import PaperLib.Optimization.Control.DiscreteTimeFlatness.Basic
 public import PaperLib.Optimization.Control.DiscreteTimeFlatness.Distributions
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Comp
 
+import PaperLib.Optimization.Control.DiscreteTimeFlatness.Decomposition
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Prod
@@ -29,10 +29,10 @@ counterexamples.
   of `dim(E_{kbar - 1}) = n + m` together with constant-rank regularity of `ker(df) ⊓ E_k` for
   `k < kbar` and existence of a state-only forward-flat output `y = \varphi(x)`
   (`Kolar, Schöberl, and Diwold 2021`, Theorem 12; `Kolar, Diwold, and Schöberl 2023`, Theorem 1),
-  axiomatized as a `megatheorem`.
-- `Dynamics.DiscreteTime.isForwardFlatAt_iff_dimE_eq`: `@[megatheorem_corollary]` equivalence
+  proved under standard Lean axioms.
+- `Dynamics.DiscreteTime.isForwardFlatAt_iff_dimE_eq`: equivalence
   `IsForwardFlatAt E x₀ u₀ ↔ seq.dimE (kbar - 1) = n + m` under constant-rank regularity of
-  `ker(df) ⊓ E_k`.
+  `ker(df) ⊓ E_k`, proved under standard Lean axioms.
 
 ## Standard-Lean-axioms base cases and sharpness counterexamples
 
@@ -850,7 +850,7 @@ Citations:
   discrete-time systems", *Automatica* 132, 109828, 2021, Theorem 12.
 - B. Kolar, J. Diwold, and M. Schöberl, "Necessary and Sufficient Conditions for Difference
   Flatness", *IEEE Transactions on Automatic Control* 68(3), 1715–1721, 2023, Theorem 1. -/
-megatheorem exists_state_forwardFlatRepresentation_of_algorithmSequence
+theorem exists_state_forwardFlatRepresentation_of_algorithmSequence
     {n m : ℕ} (E : ExtendedPlant n m)
     (x₀ : Fin n → ℝ) (u₀ : Fin m → ℝ)
     (heq : IsEquilibrium E.toDiscretePlant x₀ u₀)
@@ -866,13 +866,14 @@ megatheorem exists_state_forwardFlatRepresentation_of_algorithmSequence
     (hflat : seq.dimE (kbar - 1) = n + m) :
     ∃ (R₂ : Fin m → ℕ) (F : FlatRepresentation E x₀ u₀ 0 0 0 R₂)
       (φ_state : (Fin n → ℝ) → (Fin m → ℝ)),
-      ∀ ζ_jet x u u_jet, F.φ ζ_jet x u u_jet = φ_state x
+      ∀ ζ_jet x u u_jet, F.φ ζ_jet x u u_jet = φ_state x :=
+  exists_state_forwardFlatRepresentation_of_algorithmSequence_proved
+    E x₀ u₀ heq hU_sub h0_U hVf seq hseq hkbar hstop hker hflat
 
 /-- Necessary and sufficient geometric criterion for forward-flatness: under constant-rank
 regularity of the Algorithm 1 distribution sequence and of `ker(df_p) ⊓ E_k(p)` (`k < kbar`) around
 an equilibrium `(x₀, u₀)`, `E` is forward-flat around `(x₀, u₀)` if and only if
 `seq.dimE (kbar - 1) = n + m`. -/
-@[megatheorem_corollary]
 theorem isForwardFlatAt_iff_dimE_eq
     {n m : ℕ} (E : ExtendedPlant n m)
     (x₀ : Fin n → ℝ) (u₀ : Fin m → ℝ)

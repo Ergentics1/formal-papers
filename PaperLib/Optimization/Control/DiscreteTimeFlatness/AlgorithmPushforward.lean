@@ -1,3 +1,7 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
 module
 
 public import PaperLib.Optimization.Control.DiscreteTimeFlatness.Basic
@@ -16,8 +20,9 @@ and fiberwise state-input diffeomorphisms `Φ_xu(x, u) = (Φ_x(x), Φ_u(x, u))`.
 
 public section
 
-namespace Dynamics.DiscreteTime
+namespace PaperLib.Dynamics.DiscreteTime
 
+open _root_.Dynamics.DiscreteTime
 open Filter Function Module Set Topology
 open scoped ContDiff
 
@@ -658,4 +663,4 @@ theorem exists_pushedPlant {n m : ℕ}
       exact hΦx_surj.comp (hP_surj.comp hΦxus_surj)
   }, rfl, fun p hp ↦ by simp only [f', Prod.mk.eta, Φ_xu.left_inv hp]⟩
 
-end Dynamics.DiscreteTime
+end PaperLib.Dynamics.DiscreteTime

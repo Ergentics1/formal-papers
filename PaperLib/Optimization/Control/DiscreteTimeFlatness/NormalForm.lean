@@ -1,3 +1,7 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
 module
 
 public import PaperLib.Optimization.Control.DiscreteTimeFlatness.AlgorithmPushforward
@@ -18,8 +22,9 @@ local `C^∞` diffeomorphism `exists_norm_diffeo` used by `AlgorithmDescent`.
 
 public section
 
-namespace Dynamics.DiscreteTime
+namespace PaperLib.Dynamics.DiscreteTime
 
+open _root_.Dynamics.DiscreteTime
 open Filter Function Module Set Topology
 open scoped ContDiff
 
@@ -838,4 +843,4 @@ theorem ker_rank_f1_eq {n₁ m₂ m₁ μ : ℕ}
         apply Subtype.ext; exact Prod.ext (splitRight_append _ _) (splitLeft_append _ _) }
   rw [← e_ker.finrank_eq]; exact hμ_ker q hq
 
-end Dynamics.DiscreteTime
+end PaperLib.Dynamics.DiscreteTime

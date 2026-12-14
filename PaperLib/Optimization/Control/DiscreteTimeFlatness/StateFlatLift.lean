@@ -1,3 +1,7 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
 module
 
 public import PaperLib.Optimization.Control.DiscreteTimeFlatness.Basic
@@ -23,8 +27,9 @@ Defines `StateForwardFlat` (a simplified state-only forward-flat representation 
 
 public section
 
-namespace Dynamics.DiscreteTime
+namespace PaperLib.Dynamics.DiscreteTime
 
+open _root_.Dynamics.DiscreteTime
 open Filter Function Set Topology
 open scoped ContDiff
 
@@ -467,4 +472,4 @@ theorem StateForwardFlat.pullback_diffeo {n m : ℕ}
       exact F'.flat_to_output t₀ y hw.1.1
   }⟩
 
-end Dynamics.DiscreteTime
+end PaperLib.Dynamics.DiscreteTime

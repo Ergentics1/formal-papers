@@ -1,3 +1,7 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
 module
 
 public import PaperLib.Optimization.Control.DiscreteTimeFlatness.Distributions
@@ -26,8 +30,9 @@ Euclidean distribution framework of `Dynamics.DiscreteTime`.
 
 public section
 
-namespace Dynamics.DiscreteTime
+namespace PaperLib.Dynamics.DiscreteTime
 
+open _root_.Dynamics.DiscreteTime
 open Filter Function Module Set Topology VectorField
 open scoped ContDiff Manifold
 
@@ -243,7 +248,7 @@ theorem AlgorithmSequenceOn.isInvolutive_D0 {n m : ℕ}
         ((projectableVectorFieldOn_iff _ _ _ _).mp (hb_proj i)).1,
       fun hx ↦ (hb_span _ hx).1, fun hx ↦ (hb_span _ hx).2.symm⟩
   refine isInvolutiveDistributionOn_of_frame_lieBracket hU hX fun i j p hp ↦ ?_
-  have hbr_proj := (hb_proj i).lieBracket hU hV hf (hb_proj j)
+  have hbr_proj := ProjectableVectorFieldOn.lieBracket hU hV hf (hb_proj i) (hb_proj j)
   have hbr_E0 : ∀ q ∈ U, VectorField.lieBracket ℝ (b i) (b j) q ∈ seq.E 0 q := by
     intro q hq
     have hE0_ker : ∀ r ∈ U, seq.E 0 r =
@@ -308,7 +313,7 @@ theorem AlgorithmSequenceOn.isInvolutive_Δ1 {n m : ℕ}
   have hstep0 := hstep 0
   obtain ⟨hD0_proj, hD0_le, _⟩ := (isLargestProjectableSubdistOn_iff _ _ _ _ _ _).mp hstep0.1
   obtain ⟨_, _, b, hb_proj, hb_span⟩ := (projectableDistributionOn_iff _ _ _ _ _).mp hD0_proj
-  have hinvD0 := hseq.isInvolutive_D0 hf
+  have hinvD0 := AlgorithmSequenceOn.isInvolutive_D0 hf hseq
   choose w hw_cd hw_eq using fun i ↦ ((projectableVectorFieldOn_iff _ _ _ _).mp (hb_proj i)).2
   have hdf_inj_E0 : ∀ p ∈ U, ∀ v ∈ seq.E 0 p, fderiv ℝ f.uncurry p v = 0 → v = 0 := by
     intro p hp v hv hfv
@@ -887,4 +892,4 @@ theorem exists_local_fiber_diffeo_straighten_input {n m d : ℕ}
     rw [finrank_span_eq_card hli, Fintype.card_fin]
   exact Submodule.eq_of_le_of_finrank_eq hle (by rw [hdim_lhs, hdim_rhs])
 
-end Dynamics.DiscreteTime
+end PaperLib.Dynamics.DiscreteTime

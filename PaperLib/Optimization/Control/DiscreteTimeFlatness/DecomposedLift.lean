@@ -1,3 +1,7 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
 module
 
 public import PaperLib.Optimization.Control.DiscreteTimeFlatness.StateFlatLift
@@ -15,8 +19,9 @@ Lifts a `StateForwardFlat` representation of a reduced subsystem `x₁⁺ = f_ha
 
 public section
 
-namespace Dynamics.DiscreteTime
+namespace PaperLib.Dynamics.DiscreteTime
 
+open _root_.Dynamics.DiscreteTime
 open Filter Function Set Topology
 open scoped ContDiff
 
@@ -794,4 +799,4 @@ theorem StateForwardFlat.lift_decomposed {n₁ m₂ m₁ μ : ℕ}
       · rw [Fin.append_right]; simp [hj]
   }⟩⟩
 
-end Dynamics.DiscreteTime
+end PaperLib.Dynamics.DiscreteTime

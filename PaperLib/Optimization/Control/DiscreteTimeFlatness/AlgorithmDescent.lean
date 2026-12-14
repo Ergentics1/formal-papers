@@ -1,3 +1,7 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
 module
 
 public import PaperLib.Optimization.Control.DiscreteTimeFlatness.NormalForm
@@ -17,8 +21,9 @@ constant-rank redundant-input elimination `Ψ(x₁, x₂, u₁) = (x₁, z, Q x�
 
 public section
 
-namespace Dynamics.DiscreteTime
+namespace PaperLib.Dynamics.DiscreteTime
 
+open _root_.Dynamics.DiscreteTime
 open Filter Function Module Set Topology
 open scoped ContDiff
 
@@ -1244,4 +1249,4 @@ theorem algorithmSequenceOn_descend_decomposed {n₁ m₂ m₁ μ : ℕ}
         finrank_top, Module.finrank_prod, Module.finrank_fin_fun, Module.finrank_fin_fun] at hrn
       omega
 
-end Dynamics.DiscreteTime
+end PaperLib.Dynamics.DiscreteTime

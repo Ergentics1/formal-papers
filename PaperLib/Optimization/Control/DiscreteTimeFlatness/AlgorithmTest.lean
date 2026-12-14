@@ -867,7 +867,7 @@ theorem exists_state_forwardFlatRepresentation_of_algorithmSequence
     ∃ (R₂ : Fin m → ℕ) (F : FlatRepresentation E x₀ u₀ 0 0 0 R₂)
       (φ_state : (Fin n → ℝ) → (Fin m → ℝ)),
       ∀ ζ_jet x u u_jet, F.φ ζ_jet x u u_jet = φ_state x :=
-  exists_state_forwardFlatRepresentation_of_algorithmSequence_proved
+  PaperLib.Dynamics.DiscreteTime.exists_state_forwardFlatRepresentation_of_algorithmSequence_proved
     E x₀ u₀ heq hU_sub h0_U hVf seq hseq hkbar hstop hker hflat
 
 /-- Necessary and sufficient geometric criterion for forward-flatness: under constant-rank

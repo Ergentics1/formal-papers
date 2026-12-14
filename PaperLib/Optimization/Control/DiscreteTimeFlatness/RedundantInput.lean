@@ -1,3 +1,7 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
 module
 
 public import PaperLib.Optimization.Control.DiscreteTimeFlatness.Frobenius
@@ -20,8 +24,9 @@ eliminated redundant inputs `ỹ = Q x₂` are linear functions of the state `x�
 
 public section
 
-namespace Dynamics.DiscreteTime
+namespace PaperLib.Dynamics.DiscreteTime
 
+open _root_.Dynamics.DiscreteTime
 open Filter Function Module Set Topology
 open scoped ContDiff Manifold
 
@@ -756,4 +761,4 @@ theorem exists_local_redundant_input_elim {n₁ m₂ m₁ μ : ℕ}
     Metric.mem_ball_self hr, Metric.mem_ball_self hr, Metric.mem_ball_self hr,
     hbox, hf_hat_cd, hconst_y, hf_hat_inj⟩
 
-end Dynamics.DiscreteTime
+end PaperLib.Dynamics.DiscreteTime

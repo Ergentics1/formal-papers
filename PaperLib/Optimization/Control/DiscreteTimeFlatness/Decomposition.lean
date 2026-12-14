@@ -1,3 +1,7 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
 module
 
 public import PaperLib.Optimization.Control.DiscreteTimeFlatness.Frobenius
@@ -35,7 +39,9 @@ public section
 
 open scoped ContDiff Manifold Topology
 
-namespace Dynamics.DiscreteTime
+namespace PaperLib.Dynamics.DiscreteTime
+
+open _root_.Dynamics.DiscreteTime
 
 /-- Casts the rank parameter of `IsSmoothDistributionOn` along a numeric equality. -/
 private lemma isSmoothDistributionOn_cast_dim {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -286,7 +292,7 @@ private lemma exists_open_isInvolutive_Δ1 {n m : ℕ}
   have hstep0 := hstep 0
   obtain ⟨hD0_proj, hD0_le, _⟩ := (isLargestProjectableSubdistOn_iff _ _ _ _ _ _).mp hstep0.1
   obtain ⟨_, _, b, hb_proj, hb_span⟩ := (projectableDistributionOn_iff _ _ _ _ _).mp hD0_proj
-  have hinvD0 := hseq.isInvolutive_D0 (P.contDiffOn_f.mono hU_dom)
+  have hinvD0 := AlgorithmSequenceOn.isInvolutive_D0 (P.contDiffOn_f.mono hU_dom) hseq
   choose w hw_cd hw_eq using fun i ↦ ((projectableVectorFieldOn_iff _ _ _ _).mp (hb_proj i)).2
   have hdf_inj_E0 : ∀ p ∈ U, ∀ v ∈ seq.E 0 p, fderiv ℝ P.f.uncurry p v = 0 → v = 0 := by
     intro p hp v hv hfv
@@ -450,7 +456,8 @@ private lemma build_straightening_diffeos {n₁ m₂ m₁ : ℕ}
     change v.1 = 0; rw [← hc]; simp [Prod.fst_sum]
   obtain ⟨Φ_u_raw, hxu₀_raw, hΦu_raw_sub, hΦu_raw_cd, hΦu_raw_cds, hΦu_fst, _, hΦu_raw_map⟩ :=
     exists_local_fiber_diffeo_straighten_input hD0_sm
-      (hseq.isInvolutive_D0 (P.contDiffOn_f.mono hU_dom)) hD0_vert h0_U (by omega)
+      (AlgorithmSequenceOn.isInvolutive_D0 (P.contDiffOn_f.mono hU_dom) hseq)
+      hD0_vert h0_U (by omega)
   let e_m1 : (Fin (m₁ + m₂ - m₂) → ℝ) ≃L[ℝ] (Fin m₁ → ℝ) :=
     (LinearEquiv.funCongrLeft ℝ ℝ
       (finCongr (Nat.add_sub_cancel m₁ m₂)).symm).toContinuousLinearEquiv
@@ -1101,4 +1108,4 @@ theorem exists_state_forwardFlatRepresentation_of_algorithmSequence_proved
   exact ⟨R₂, F.toFlatRepresentation, F.φ,
     fun ζ_jet x u u_jet ↦ F.toFlatRepresentation_φ ζ_jet x u u_jet⟩
 
-end Dynamics.DiscreteTime
+end PaperLib.Dynamics.DiscreteTime
